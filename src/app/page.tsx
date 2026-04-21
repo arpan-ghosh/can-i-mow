@@ -1,65 +1,146 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useCallback } from 'react';
+import HeroResult from '@/components/home/HeroResult';
+import LocationInput from '@/components/home/LocationInput';
+import YardSizeSelector from '@/components/home/YardSizeSelector';
+import WeatherDetails from '@/components/home/WeatherDetails';
+import SunTimeline from '@/components/home/SunTimeline';
+import RainForecast from '@/components/home/RainForecast';
+import DisclaimerBanner from '@/components/home/DisclaimerBanner';
+import { useGeolocation } from '@/hooks/useGeolocation';
+import type { YardSize, MowCheckResponse } from '@/lib/types';
+import { YARD_PRESETS, estimateMowMinutes } from '@/lib/constants';
 
 export default function Home() {
+  const [yardSize, setYardSize] = useState<YardSize>('medium');
+  const [customSqFt, setCustomSqFt] = useState<number | undefined>();
+  const [result, setResult] = useState<MowCheckResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [locationName, setLocationName] = useState<string>();
+  const { getPosition } = useGeolocation();
+
+  const mowMinutes = yardSize === 'custom' && customSqFt
+    ? estimateMowMinutes(customSqFt)
+    : YARD_PRESETS[yardSize === 'custom' ? 'medium' : yardSize].minutes;
+
+  const handleYardChange = useCallback((size: YardSize, sqFt?: number) => {
+    setYardSize(size);
+    if (sqFt) setCustomSqFt(sqFt);
+  }, []);
+
+  const resolveLocation = useCallback(async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
+      const data = await res.json();
+      return data.displayName || `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+    } catch {
+      return `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+    }
+  }, []);
+
+  const checkMow = useCallback(async (lat: number, lng: number, name?: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Resolve display name if not provided
+      const displayName = name || await resolveLocation(lat, lng);
+      setLocationName(displayName);
+
+      const res = await fetch(`/api/mow-check?lat=${lat}&lng=${lng}&minutes=${mowMinutes}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setError(body?.error || 'Failed to check mowing conditions.');
+        setResult(null);
+        return;
+      }
+      const data: MowCheckResponse = await res.json();
+      setResult(data);
+      setLocationName(data.location.displayName);
+    } catch {
+      setError('Failed to check mowing conditions. Please try again.');
+      setResult(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [mowMinutes, resolveLocation]);
+
+  const handleSubmit = useCallback(async (input: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const geoRes = await fetch(`/api/geocode?q=${encodeURIComponent(input)}`);
+      if (!geoRes.ok) {
+        const body = await geoRes.json().catch(() => null);
+        setError(body?.error || 'Location not found. Try a zip code or full address.');
+        setLoading(false);
+        return;
+      }
+      const geo = await geoRes.json();
+      await checkMow(geo.lat, geo.lng, geo.displayName);
+    } catch {
+      setError('Something went wrong. Please try again.');
+      setLoading(false);
+    }
+  }, [checkMow]);
+
+  const handleGeolocate = useCallback(async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const pos = await getPosition();
+      await checkMow(pos.lat, pos.lng);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to get location.');
+      setLoading(false);
+    }
+  }, [checkMow, getPosition]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      {/* Hero section */}
+      <div className="text-center mb-8">
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-grass-800 tracking-tight">
+          Can I Mow My Lawn<span className="text-grass-400">?</span>
+        </h1>
+        <p className="mt-3 text-lg text-grass-600/70 max-w-lg mx-auto">
+          Check weather conditions, daylight, and rain forecast to see if now is a good time to mow.
+        </p>
+      </div>
+
+      {/* Input section */}
+      <div className="space-y-6 mb-8">
+        <LocationInput
+          onSubmit={handleSubmit}
+          onGeolocate={handleGeolocate}
+          loading={loading}
+          locationName={locationName}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <YardSizeSelector value={yardSize} onChange={handleYardChange} />
+      </div>
+
+      {/* Error message */}
+      {error && (
+        <div className="max-w-md mx-auto mb-6 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-700 text-center">
+          {error}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {/* Result */}
+      <HeroResult result={result} loading={loading} />
+
+      {/* Detail cards - only show when we have results */}
+      {result && (
+        <div className="space-y-6 mt-8">
+          <WeatherDetails weather={result.weather} />
+          <SunTimeline sun={result.sun} mowMinutes={mowMinutes} />
+          <RainForecast rainForecast={result.rainForecast} mowMinutes={mowMinutes} />
         </div>
-      </main>
+      )}
+
+      {/* Disclaimer always visible */}
+      <DisclaimerBanner />
     </div>
   );
 }

@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8faf5;
+  --foreground: #1a2e05;
+  --grass-50: #f0f7e6;
+  --grass-100: #dcefc9;
+  --grass-200: #b8df93;
+  --grass-300: #8bcb4f;
+  --grass-400: #6bb536;
+  --grass-500: #4d9a1e;
+  --grass-600: #3d7a18;
+  --grass-700: #2f5c13;
+  --grass-800: #1a2e05;
+  --earth-100: #f5f0eb;
+  --earth-200: #e0d5c8;
+  --earth-300: #b8a48e;
+  --sky-100: #e8f4fd;
+  --sky-200: #bae0f9;
+  --sky-300: #7cc4f0;
+  --sky-400: #3da8e6;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --red-400: #f87171;
+  --red-500: #ef4444;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-grass-50: var(--grass-50);
+  --color-grass-100: var(--grass-100);
+  --color-grass-200: var(--grass-200);
+  --color-grass-300: var(--grass-300);
+  --color-grass-400: var(--grass-400);
+  --color-grass-500: var(--grass-500);
+  --color-grass-600: var(--grass-600);
+  --color-grass-700: var(--grass-700);
+  --color-grass-800: var(--grass-800);
+  --color-earth-100: var(--earth-100);
+  --color-earth-200: var(--earth-200);
+  --color-earth-300: var(--earth-300);
+  --color-sky-100: var(--sky-100);
+  --color-sky-200: var(--sky-200);
+  --color-sky-300: var(--sky-300);
+  --color-sky-400: var(--sky-400);
+  --color-amber-400: var(--amber-400);
+  --color-amber-500: var(--amber-500);
+  --color-red-400: var(--red-400);
+  --color-red-500: var(--red-500);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
