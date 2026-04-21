@@ -3,6 +3,7 @@ import { getWeather } from '@/lib/weather';
 import { getSunData } from '@/lib/sun';
 import { evaluateMowConditions } from '@/lib/mow-engine';
 import { geocode } from '@/lib/geocode';
+import { checkOrdinance } from '@/lib/ordinances';
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -35,12 +36,16 @@ export async function GET(request: NextRequest) {
       displayName: geoResult?.displayName || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
     };
 
+    // Check local ordinances based on resolved location name
+    const ordinance = checkOrdinance(location.displayName);
+
     const result = evaluateMowConditions({
       weather: weatherResult.weather,
       sun: sunData,
       rainForecast: weatherResult.rainForecast,
       mowMinutes: Math.max(15, Math.min(180, minutes)),
       location,
+      ordinance: ordinance.found ? ordinance : null,
     });
 
     return Response.json(result);

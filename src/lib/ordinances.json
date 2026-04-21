@@ -1,0 +1,164 @@
+{
+  "jurisdictions": [
+    {
+      "name": "Montgomery County",
+      "state": "MD",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 9, "end": 21 },
+      "gasOnly": false,
+      "note": "Chapter 31B Noise Control limits power equipment in residential areas; leaf blowers additionally restricted to 9am on weekends"
+    },
+    {
+      "name": "Washington, D.C.",
+      "state": "DC",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 9, "end": 21 },
+      "gasOnly": true,
+      "note": "Gas-powered leaf blowers banned effective Jan 1, 2024 (Leaf Blower Regulation Amendment Act of 2018, D.C. Law 22-219); gas mowers still allowed within noise hours per DCMR 20-2800"
+    },
+    {
+      "name": "Arlington County",
+      "state": "VA",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 9, "end": 21 },
+      "gasOnly": false,
+      "note": "County Code Chapter 15 (Disturbances) Sec. 15-5.1 Noise Control; applies to all motorized lawn equipment in residential zones"
+    },
+    {
+      "name": "Fairfax County",
+      "state": "VA",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 7, "end": 21 },
+      "gasOnly": false,
+      "note": "County Code Chapter 108.1 Noise; no distinct weekend restriction but general residential noise limits apply 9pm-7am"
+    },
+    {
+      "name": "Prince George's County",
+      "state": "MD",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 9, "end": 21 },
+      "gasOnly": false,
+      "note": "Subtitle 19 Noise Control Ordinance; power equipment restricted in residential zones; weekend start time later"
+    },
+    {
+      "name": "New York City",
+      "state": "NY",
+      "weekday": { "start": 8, "end": 18 },
+      "weekend": { "start": 8, "end": 18 },
+      "gasOnly": false,
+      "note": "NYC Noise Code (Local Law 113) restricts powered equipment 8am-6pm; citywide gas-powered leaf blower ban effective Oct 2025; separate DEP regulations may apply in some zones"
+    },
+    {
+      "name": "Los Angeles",
+      "state": "CA",
+      "weekday": { "start": 8, "end": 20 },
+      "weekend": { "start": 9, "end": 20 },
+      "gasOnly": true,
+      "note": "LAMC Sec. 112.04(b) bans gas-powered leaf blowers within 500ft of residences; general power equipment noise restricted per LAMC Sec. 112.05; CA statewide ban on sale of new gas lawn equipment effective 2024"
+    },
+    {
+      "name": "San Francisco",
+      "state": "CA",
+      "weekday": { "start": 8, "end": 20 },
+      "weekend": { "start": 9, "end": 20 },
+      "gasOnly": true,
+      "note": "Police Code Article 21 bans public use of gas-powered landscaping equipment (leaf blowers, mowers, trimmers); Police Code Article 29 sets general noise limits; CA statewide gas equipment sales ban effective 2024"
+    },
+    {
+      "name": "Chicago",
+      "state": "IL",
+      "weekday": { "start": 8, "end": 20 },
+      "weekend": { "start": 8, "end": 20 },
+      "gasOnly": false,
+      "note": "Municipal Code Chapter 8-32 Noise and Vibration Control; power equipment limited to daytime hours in residential areas; gas leaf blower ban proposed but not yet enacted"
+    },
+    {
+      "name": "Boston",
+      "state": "MA",
+      "weekday": { "start": 7, "end": 18 },
+      "weekend": { "start": 9, "end": 18 },
+      "gasOnly": false,
+      "note": "City Ordinance Ch. 16 Sec. 16-12.10 limits power equipment noise; stricter weekend start; neighboring Cambridge has full gas leaf blower ban effective 2025"
+    },
+    {
+      "name": "Seattle",
+      "state": "WA",
+      "weekday": { "start": 7, "end": 22 },
+      "weekend": { "start": 9, "end": 22 },
+      "gasOnly": false,
+      "note": "SMC 25.08 Noise Control; residential zones 7am-10pm weekdays, 9am-10pm weekends/holidays; stricter 7am-7pm in multifamily/commercial zones (confirmed via SDCI noise code)"
+    },
+    {
+      "name": "Portland",
+      "state": "OR",
+      "weekday": { "start": 7, "end": 22 },
+      "weekend": { "start": 7, "end": 22 },
+      "gasOnly": false,
+      "note": "PCC 18.10 Noise Control; power equipment 7am-10pm daily, max 80 dBA at 25ft for <=5HP equipment; citywide gas leaf blower ban phasing in 2026-2028 (confirmed via Portland.gov)"
+    },
+    {
+      "name": "Denver",
+      "state": "CO",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 8, "end": 21 },
+      "gasOnly": false,
+      "note": "DRMC Chapter 36 Noise Control; residential noise limits apply 9pm-7am weekdays, 9pm-8am weekends; power equipment must comply with 80 dBA residential limit during allowed hours"
+    },
+    {
+      "name": "Austin",
+      "state": "TX",
+      "weekday": { "start": 7, "end": 22 },
+      "weekend": { "start": 9, "end": 22 },
+      "gasOnly": false,
+      "note": "City Code Title 9 Chapter 9-2 Noise; construction/maintenance equipment 7am-10pm weekdays, 9am-10pm weekends in residential zones; 85 dBA limit at property line"
+    },
+    {
+      "name": "Miami-Dade County",
+      "state": "FL",
+      "weekday": { "start": 7, "end": 21 },
+      "weekend": { "start": 8, "end": 21 },
+      "gasOnly": false,
+      "note": "County Code Chapter 21 Noise; power equipment restricted in residential areas during nighttime hours (9pm-7am weekdays, 9pm-8am weekends)"
+    },
+    {
+      "name": "Honolulu",
+      "state": "HI",
+      "weekday": { "start": 7, "end": 18 },
+      "weekend": { "start": 8, "end": 18 },
+      "gasOnly": false,
+      "note": "ROH Chapter 41 Article 2 Noise Control; construction and power equipment 7am-6pm weekdays, 8am-6pm weekends in residential zones; stricter than most mainland cities"
+    },
+    {
+      "name": "Phoenix",
+      "state": "AZ",
+      "weekday": { "start": 6, "end": 22 },
+      "weekend": { "start": 8, "end": 22 },
+      "gasOnly": false,
+      "note": "City Code Volume 23 Noise Control; generous weekday window due to early-morning heat avoidance; general residential noise limit of 75 dBA daytime; weekend start 8am"
+    },
+    {
+      "name": "Minneapolis",
+      "state": "MN",
+      "weekday": { "start": 7, "end": 22 },
+      "weekend": { "start": 9, "end": 21 },
+      "gasOnly": false,
+      "note": "MCO Chapter 389 Noise Control; power equipment restricted to 7am-10pm weekdays, 9am-9pm weekends/holidays in residential areas"
+    },
+    {
+      "name": "Nashville",
+      "state": "TN",
+      "weekday": { "start": 7, "end": 22 },
+      "weekend": { "start": 9, "end": 22 },
+      "gasOnly": false,
+      "note": "Metro Code Title 11 Noise; residential power equipment limited to 7am-10pm weekdays, 9am-10pm weekends; 79 dBA limit at property boundary"
+    },
+    {
+      "name": "Palo Alto",
+      "state": "CA",
+      "weekday": { "start": 8, "end": 20 },
+      "weekend": { "start": 9, "end": 18 },
+      "gasOnly": true,
+      "note": "PAMC Chapter 9.10 Noise; gas-powered leaf blowers banned citywide (2021 ordinance); all gas lawn equipment being phased out per CA state law; stricter 9am-6pm on weekends"
+    }
+  ]
+}

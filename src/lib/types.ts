@@ -46,6 +46,15 @@ export interface LocationData {
   lng: number;
 }
 
+export interface OrdinanceInfo {
+  found: boolean;
+  jurisdiction: string | null;
+  allowed: boolean;
+  hours: { start: number; end: number } | null;
+  gasOnly: boolean;
+  note: string | null;
+}
+
 export interface MowCheckResponse {
   canMow: boolean;
   confidence: Confidence;
@@ -55,5 +64,6 @@ export interface MowCheckResponse {
   rainForecast: RainForecastData;
   mowingWindow: MowingWindow;
   location: LocationData;
+  ordinance: OrdinanceInfo | null;
   checkedAt: string;
 }

@@ -8,8 +8,9 @@ import WeatherDetails from '@/components/home/WeatherDetails';
 import SunTimeline from '@/components/home/SunTimeline';
 import RainForecast from '@/components/home/RainForecast';
 import DisclaimerBanner from '@/components/home/DisclaimerBanner';
+import OrdinanceWarning from '@/components/home/OrdinanceWarning';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import type { YardSize, MowCheckResponse } from '@/lib/types';
+import type { YardSize, MowCheckResponse, OrdinanceInfo } from '@/lib/types';
 import { YARD_PRESETS, estimateMowMinutes } from '@/lib/constants';
 
 export default function Home() {
@@ -19,6 +20,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locationName, setLocationName] = useState<string>();
+  const [asyncOrdinance, setAsyncOrdinance] = useState<OrdinanceInfo | null>(null);
+  const [ordinanceLoading, setOrdinanceLoading] = useState(false);
   const { getPosition } = useGeolocation();
 
   const mowMinutes = yardSize === 'custom' && customSqFt
@@ -40,11 +43,28 @@ export default function Home() {
     }
   }, []);
 
+  // Fire-and-forget async ordinance search for locations not in static DB
+  const searchOrdinanceAsync = useCallback((displayName: string) => {
+    setOrdinanceLoading(true);
+    setAsyncOrdinance(null);
+    fetch(`/api/ordinance-search?location=${encodeURIComponent(displayName)}`)
+      .then((res) => res.json())
+      .then((data: OrdinanceInfo) => {
+        if (data.found) {
+          setAsyncOrdinance(data);
+        }
+        setOrdinanceLoading(false);
+      })
+      .catch(() => {
+        setOrdinanceLoading(false);
+      });
+  }, []);
+
   const checkMow = useCallback(async (lat: number, lng: number, name?: string) => {
     setLoading(true);
     setError(null);
+    setAsyncOrdinance(null);
     try {
-      // Resolve display name if not provided
       const displayName = name || await resolveLocation(lat, lng);
       setLocationName(displayName);
 
@@ -58,13 +78,18 @@ export default function Home() {
       const data: MowCheckResponse = await res.json();
       setResult(data);
       setLocationName(data.location.displayName);
+
+      // If no ordinance found in static DB, search online asynchronously
+      if (!data.ordinance) {
+        searchOrdinanceAsync(data.location.displayName);
+      }
     } catch {
       setError('Failed to check mowing conditions. Please try again.');
       setResult(null);
     } finally {
       setLoading(false);
     }
-  }, [mowMinutes, resolveLocation]);
+  }, [mowMinutes, resolveLocation, searchOrdinanceAsync]);
 
   const handleSubmit = useCallback(async (input: string) => {
     setLoading(true);
@@ -97,6 +122,9 @@ export default function Home() {
     }
   }, [checkMow, getPosition]);
 
+  // Use static ordinance from mow-check, or async-fetched ordinance as fallback
+  const ordinance = result?.ordinance || asyncOrdinance;
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
       {/* Hero section */}
@@ -114,6 +142,7 @@ export default function Home() {
         <LocationInput
           onSubmit={handleSubmit}
           onGeolocate={handleGeolocate}
+          onSelectSuggestion={(lat, lng, name) => checkMow(lat, lng, name)}
           loading={loading}
           locationName={locationName}
         />
@@ -129,6 +158,18 @@ export default function Home() {
 
       {/* Result */}
       <HeroResult result={result} loading={loading} />
+
+      {/* Ordinance warning - from static DB or async search */}
+      {ordinance && <OrdinanceWarning ordinance={ordinance} />}
+
+      {/* Ordinance loading indicator */}
+      {ordinanceLoading && result && !ordinance && (
+        <div className="w-full max-w-md mx-auto mt-4 p-3 rounded-xl border border-grass-100 bg-grass-50/30 text-center">
+          <p className="text-xs text-grass-500 animate-pulse">
+            Searching for local ordinances...
+          </p>
+        </div>
+      )}
 
       {/* Detail cards - only show when we have results */}
       {result && (

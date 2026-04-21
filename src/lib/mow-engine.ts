@@ -1,4 +1,4 @@
-import type { WeatherData, SunData, RainForecastData, MowReason, MowCheckResponse, Confidence, LocationData } from './types';
+import type { WeatherData, SunData, RainForecastData, MowReason, MowCheckResponse, Confidence, LocationData, OrdinanceInfo } from './types';
 import { THRESHOLDS } from './constants';
 
 interface MowEngineInput {
@@ -7,6 +7,7 @@ interface MowEngineInput {
   rainForecast: RainForecastData;
   mowMinutes: number;
   location: LocationData;
+  ordinance: OrdinanceInfo | null;
 }
 
 function checkRain(weather: WeatherData): MowReason {
@@ -138,7 +139,7 @@ function checkSunExposure(weather: WeatherData, sun: SunData): MowReason {
 }
 
 export function evaluateMowConditions(input: MowEngineInput): MowCheckResponse {
-  const { weather, sun, rainForecast, mowMinutes, location } = input;
+  const { weather, sun, rainForecast, mowMinutes, location, ordinance } = input;
 
   const reasons: MowReason[] = [
     checkRain(weather),
@@ -154,6 +155,7 @@ export function evaluateMowConditions(input: MowEngineInput): MowCheckResponse {
   const order = { bad: 0, caution: 1, good: 2 };
   reasons.sort((a, b) => order[a.status] - order[b.status]);
 
+  // Ordinances never affect canMow -- they're advisory only
   const badCount = reasons.filter((r) => r.status === 'bad').length;
   const cautionCount = reasons.filter((r) => r.status === 'caution').length;
 
@@ -190,6 +192,7 @@ export function evaluateMowConditions(input: MowEngineInput): MowCheckResponse {
       sunsetDuring: reasons.some((r) => r.factor === 'daylight' && r.status === 'bad' && r.message.includes('daylight')),
     },
     location,
+    ordinance,
     checkedAt: new Date().toISOString(),
   };
 }

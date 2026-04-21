@@ -18,6 +18,27 @@ async function waitForRateLimit() {
   lastNominatimRequest = Date.now();
 }
 
+/**
+ * Geocode a US zip code using Zippopotam.us (free, no key, reliable for all US zips).
+ */
+async function geocodeZip(zip: string): Promise<GeocodeResult | null> {
+  const res = await fetch(`https://api.zippopotam.us/us/${zip.slice(0, 5)}`, {
+    signal: AbortSignal.timeout(5000),
+  });
+
+  if (!res.ok) return null;
+
+  const data = await res.json();
+  const place = data?.places?.[0];
+  if (!place) return null;
+
+  return {
+    lat: parseFloat(place.latitude),
+    lng: parseFloat(place.longitude),
+    displayName: `${place['place name']}, ${place['state abbreviation']} ${data['post code']}`,
+  };
+}
+
 export async function geocodeNominatim(input: string): Promise<GeocodeResult | null> {
   await waitForRateLimit();
 
@@ -78,15 +99,27 @@ export async function geocodeCensus(input: string): Promise<GeocodeResult | null
 }
 
 export async function geocode(input: string): Promise<GeocodeResult | null> {
-  // Try Nominatim first
+  const isZip = IS_ZIP.test(input.trim());
+
+  // For zip codes, use Zippopotam.us first (most reliable for all US zips)
+  if (isZip) {
+    try {
+      const result = await geocodeZip(input.trim());
+      if (result) return result;
+    } catch {
+      // Fall through
+    }
+  }
+
+  // Try Nominatim for addresses (or as zip fallback)
   try {
     const result = await geocodeNominatim(input);
     if (result) return result;
   } catch {
-    // Nominatim failed, fall through to Census
+    // Fall through to Census
   }
 
-  // Fallback to US Census Geocoder
+  // Last resort: US Census Geocoder
   try {
     return await geocodeCensus(input);
   } catch {
