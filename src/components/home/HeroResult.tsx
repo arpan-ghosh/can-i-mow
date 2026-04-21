@@ -72,8 +72,8 @@ export default function HeroResult({ result, loading }: HeroResultProps) {
   return (
     <div className="flex flex-col items-center gap-6 py-8 animate-in fade-in duration-500">
       {/* Big result circle */}
-      <div className={`w-44 h-44 rounded-full ${bgColor} border-4 ${borderColor} flex flex-col items-center justify-center transition-all duration-300`}>
-        <span className={`text-4xl font-extrabold ${textColor}`}>{label}</span>
+      <div className={`w-44 h-44 rounded-full ${bgColor} border-4 ${borderColor} flex flex-col items-center justify-center text-center transition-all duration-300`}>
+        <span className={`text-3xl font-extrabold leading-tight ${textColor}`}>{label}</span>
       </div>
       <p className="text-lg text-grass-700 font-medium">{sublabel}</p>
 
