@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { getWeather } from '@/lib/weather';
+import { getWeather, getSoilTemperature } from '@/lib/weather';
 import { getSunData } from '@/lib/sun';
 import { evaluateMowConditions } from '@/lib/mow-engine';
 import { geocode } from '@/lib/geocode';
@@ -23,11 +23,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Fetch weather and sun data in parallel; reverse-geocode for display name
-    const [weatherResult, sunData, geoResult] = await Promise.all([
+    // Fetch everything in parallel including soil temperature
+    const [weatherResult, sunData, geoResult, soilTemperature] = await Promise.all([
       getWeather(lat, lng),
       Promise.resolve(getSunData(lat, lng)),
       geocode(`${lat}, ${lng}`).catch(() => null),
+      getSoilTemperature(lat, lng),
     ]);
 
     const location = {
@@ -36,7 +37,6 @@ export async function GET(request: NextRequest) {
       displayName: geoResult?.displayName || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
     };
 
-    // Check local ordinances based on resolved location name
     const ordinance = checkOrdinance(location.displayName);
 
     const result = evaluateMowConditions({
@@ -47,6 +47,9 @@ export async function GET(request: NextRequest) {
       location,
       ordinance: ordinance.found ? ordinance : null,
     });
+
+    // Attach advanced data
+    result.advancedData = { soilTemperature };
 
     return Response.json(result);
   } catch (err) {

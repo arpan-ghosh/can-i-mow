@@ -55,6 +55,70 @@ export interface OrdinanceInfo {
   note: string | null;
 }
 
+// --- Grass type system ---
+
+export type GrassCategory = 'cool-season' | 'warm-season' | 'custom';
+
+export type GrassVariety =
+  | 'kentucky-bluegrass' | 'fescue' | 'ryegrass'
+  | 'bermuda' | 'st-augustine' | 'zoysia' | 'centipede';
+
+export interface GrassThresholds {
+  airTempMin: number;
+  airTempMax: number;
+  soilTempMin: number;
+  soilTempMax: number;
+  fertilizeSoilMin: number;
+  fertilizeSoilMax: number;
+  seedSoilMin: number;
+  seedSoilMax: number;
+}
+
+export interface GrassTypeConfig {
+  category: GrassCategory;
+  variety: GrassVariety | null;
+  thresholds: GrassThresholds;
+}
+
+// --- Soil temperature ---
+
+export interface SoilTemperatureData {
+  available: boolean;
+  temperatureF: number | null;
+  depth: string | null;
+  observedAt: string | null;
+}
+
+// --- Growth + lawn care ---
+
+export type GrowthRate = 'dormant' | 'slow' | 'active' | 'peak';
+
+export interface LawnCareRecommendation {
+  category: 'watering' | 'fertilizing' | 'seeding' | 'growth';
+  status: ReasonStatus;
+  title: string;
+  message: string;
+}
+
+// --- Calendar ---
+
+export type MowFrequency = 'weekly' | 'biweekly';
+export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface CalendarConfig {
+  frequency: MowFrequency;
+  preferredDay: DayOfWeek;
+  preferredHour: number;
+}
+
+// --- Advanced data (attached to response) ---
+
+export interface AdvancedData {
+  soilTemperature: SoilTemperatureData;
+}
+
+// --- Main response ---
+
 export interface MowCheckResponse {
   canMow: boolean;
   confidence: Confidence;
@@ -65,5 +129,6 @@ export interface MowCheckResponse {
   mowingWindow: MowingWindow;
   location: LocationData;
   ordinance: OrdinanceInfo | null;
+  advancedData?: AdvancedData;
   checkedAt: string;
 }

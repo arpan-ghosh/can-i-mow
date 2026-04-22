@@ -1,4 +1,4 @@
-import type { WeatherData, RainForecastData } from './types';
+import type { WeatherData, RainForecastData, SoilTemperatureData } from './types';
 
 // --- In-memory cache ---
 const cache = new Map<string, { data: unknown; expires: number }>();
@@ -136,6 +136,68 @@ function kmhToMph(kmh: number): number {
 function isRainyCondition(text: string): boolean {
   const lower = text.toLowerCase();
   return /rain|shower|thunder|storm|drizzle|sleet|precip/.test(lower);
+}
+
+// --- Raw gridpoint data for soil temperature ---
+
+interface RawGridpointData {
+  soilTemperature?: {
+    uom: string;
+    values: { validTime: string; value: number | null }[];
+  };
+}
+
+async function getRawGridpointData(gridId: string, gridX: number, gridY: number): Promise<RawGridpointData> {
+  const key = `rawgrid:${gridId}:${gridX}:${gridY}`;
+  const cached = getCached<RawGridpointData>(key);
+  if (cached) return cached;
+
+  const res = await fetchWithTimeout(
+    `https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}`,
+    10000
+  );
+  if (!res.ok) throw new Error(`Weather.gov raw gridpoints failed: ${res.status}`);
+
+  const json = await res.json();
+  const data: RawGridpointData = {
+    soilTemperature: json.properties?.soilTemperature,
+  };
+
+  setCache(key, data, 30 * 60 * 1000); // cache 30 min
+  return data;
+}
+
+export async function getSoilTemperature(lat: number, lng: number): Promise<SoilTemperatureData> {
+  try {
+    const grid = await getGridInfo(lat, lng);
+    const raw = await getRawGridpointData(grid.gridId, grid.gridX, grid.gridY);
+
+    if (!raw.soilTemperature?.values?.length) {
+      return { available: false, temperatureF: null, depth: null, observedAt: null };
+    }
+
+    // Get the most recent value
+    const values = raw.soilTemperature.values.filter((v) => v.value != null);
+    if (values.length === 0) {
+      return { available: false, temperatureF: null, depth: null, observedAt: null };
+    }
+
+    const latest = values[values.length - 1];
+    const tempC = latest.value!;
+    const tempF = celsiusToFahrenheit(tempC);
+
+    // Parse validTime for observedAt (format: "2026-04-21T18:00:00+00:00/PT1H")
+    const observedAt = latest.validTime.split('/')[0];
+
+    return {
+      available: true,
+      temperatureF: Math.round(tempF * 10) / 10,
+      depth: '0-10 cm (surface)',
+      observedAt,
+    };
+  } catch {
+    return { available: false, temperatureF: null, depth: null, observedAt: null };
+  }
 }
 
 // --- Public API ---

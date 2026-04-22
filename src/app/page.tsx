@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import HeroResult from '@/components/home/HeroResult';
 import LocationInput from '@/components/home/LocationInput';
 import YardSizeSelector from '@/components/home/YardSizeSelector';
@@ -9,9 +9,21 @@ import SunTimeline from '@/components/home/SunTimeline';
 import RainForecast from '@/components/home/RainForecast';
 import DisclaimerBanner from '@/components/home/DisclaimerBanner';
 import OrdinanceWarning from '@/components/home/OrdinanceWarning';
+import AdvancedSection from '@/components/home/AdvancedSection';
+import SoilTemp from '@/components/home/SoilTemp';
+import GrassTypeSelector from '@/components/home/GrassTypeSelector';
+import LawnCareRecs from '@/components/home/LawnCareRecs';
+import CalendarScheduler from '@/components/home/CalendarScheduler';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import type { YardSize, MowCheckResponse, OrdinanceInfo } from '@/lib/types';
-import { YARD_PRESETS, estimateMowMinutes } from '@/lib/constants';
+import { determineGrowthRate, generateRecommendations } from '@/lib/lawn-care';
+import type { YardSize, MowCheckResponse, OrdinanceInfo, GrassTypeConfig } from '@/lib/types';
+import { YARD_PRESETS, estimateMowMinutes, GRASS_PRESETS } from '@/lib/constants';
+
+const DEFAULT_GRASS_CONFIG: GrassTypeConfig = {
+  category: 'cool-season',
+  variety: 'kentucky-bluegrass',
+  thresholds: GRASS_PRESETS['cool-season'].thresholds,
+};
 
 export default function Home() {
   const [yardSize, setYardSize] = useState<YardSize>('medium');
@@ -22,7 +34,21 @@ export default function Home() {
   const [locationName, setLocationName] = useState<string>();
   const [asyncOrdinance, setAsyncOrdinance] = useState<OrdinanceInfo | null>(null);
   const [ordinanceLoading, setOrdinanceLoading] = useState(false);
+  const [grassConfig, setGrassConfig] = useState<GrassTypeConfig>(DEFAULT_GRASS_CONFIG);
   const { getPosition } = useGeolocation();
+
+  // Hydrate grass config from localStorage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('canimow-grass-type');
+    if (saved) {
+      try { setGrassConfig(JSON.parse(saved)); } catch { /* ignore */ }
+    }
+  }, []);
+
+  const handleGrassChange = useCallback((config: GrassTypeConfig) => {
+    setGrassConfig(config);
+    localStorage.setItem('canimow-grass-type', JSON.stringify(config));
+  }, []);
 
   const mowMinutes = yardSize === 'custom' && customSqFt
     ? estimateMowMinutes(customSqFt)
@@ -43,21 +69,16 @@ export default function Home() {
     }
   }, []);
 
-  // Fire-and-forget async ordinance search for locations not in static DB
   const searchOrdinanceAsync = useCallback((displayName: string) => {
     setOrdinanceLoading(true);
     setAsyncOrdinance(null);
     fetch(`/api/ordinance-search?location=${encodeURIComponent(displayName)}`)
       .then((res) => res.json())
       .then((data: OrdinanceInfo) => {
-        if (data.found) {
-          setAsyncOrdinance(data);
-        }
+        if (data.found) setAsyncOrdinance(data);
         setOrdinanceLoading(false);
       })
-      .catch(() => {
-        setOrdinanceLoading(false);
-      });
+      .catch(() => setOrdinanceLoading(false));
   }, []);
 
   const checkMow = useCallback(async (lat: number, lng: number, name?: string) => {
@@ -79,7 +100,6 @@ export default function Home() {
       setResult(data);
       setLocationName(data.location.displayName);
 
-      // If no ordinance found in static DB, search online asynchronously
       if (!data.ordinance) {
         searchOrdinanceAsync(data.location.displayName);
       }
@@ -122,8 +142,24 @@ export default function Home() {
     }
   }, [checkMow, getPosition]);
 
-  // Use static ordinance from mow-check, or async-fetched ordinance as fallback
   const ordinance = result?.ordinance || asyncOrdinance;
+
+  // Compute lawn care recommendations client-side (instant on grass type change)
+  const lawnCareData = useMemo(() => {
+    if (!result?.advancedData?.soilTemperature) return null;
+
+    const input = {
+      weather: result.weather,
+      rainForecast: result.rainForecast,
+      soilTemp: result.advancedData.soilTemperature,
+      thresholds: grassConfig.thresholds,
+    };
+
+    return {
+      growthRate: determineGrowthRate(input),
+      recommendations: generateRecommendations(input),
+    };
+  }, [result, grassConfig.thresholds]);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -159,24 +195,44 @@ export default function Home() {
       {/* Result */}
       <HeroResult result={result} loading={loading} />
 
-      {/* Ordinance warning - from static DB or async search */}
+      {/* Ordinance warning */}
       {ordinance && <OrdinanceWarning ordinance={ordinance} />}
-
-      {/* Ordinance loading indicator */}
       {ordinanceLoading && result && !ordinance && (
         <div className="w-full max-w-md mx-auto mt-4 p-3 rounded-xl border border-grass-100 bg-grass-50/30 text-center">
-          <p className="text-xs text-grass-500 animate-pulse">
-            Searching for local ordinances...
-          </p>
+          <p className="text-xs text-grass-500 animate-pulse">Searching for local ordinances...</p>
         </div>
       )}
 
-      {/* Detail cards - only show when we have results */}
+      {/* Detail cards */}
       {result && (
         <div className="space-y-6 mt-8">
           <WeatherDetails weather={result.weather} />
           <SunTimeline sun={result.sun} mowMinutes={mowMinutes} />
           <RainForecast rainForecast={result.rainForecast} mowMinutes={mowMinutes} />
+        </div>
+      )}
+
+      {/* Advanced section - collapsible */}
+      {result && (
+        <div className="mt-8">
+          <AdvancedSection>
+            <div className="space-y-4">
+              <GrassTypeSelector value={grassConfig} onChange={handleGrassChange} />
+
+              {result.advancedData?.soilTemperature && (
+                <SoilTemp soilTemp={result.advancedData.soilTemperature} />
+              )}
+
+              {lawnCareData && (
+                <LawnCareRecs
+                  recommendations={lawnCareData.recommendations}
+                  growthRate={lawnCareData.growthRate}
+                />
+              )}
+
+              <CalendarScheduler mowMinutes={mowMinutes} />
+            </div>
+          </AdvancedSection>
         </div>
       )}
 
