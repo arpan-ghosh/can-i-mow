@@ -18,6 +18,9 @@ export default function Header() {
           </span>
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          <Link href="/blog" className="text-grass-700/60 hover:text-grass-700 transition-colors">
+            Blog
+          </Link>
           <Link href="/terms" className="text-grass-700/60 hover:text-grass-700 transition-colors">
             Terms
           </Link>
