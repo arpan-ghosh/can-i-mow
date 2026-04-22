@@ -23,12 +23,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Fetch everything in parallel including soil temperature
+    // Fetch everything in parallel -- soil temp and geocode are non-fatal
     const [weatherResult, sunData, geoResult, soilTemperature] = await Promise.all([
       getWeather(lat, lng),
       Promise.resolve(getSunData(lat, lng)),
       geocode(`${lat}, ${lng}`).catch(() => null),
-      getSoilTemperature(lat, lng),
+      getSoilTemperature(lat, lng).catch(() => ({
+        available: false, temperatureF: null, depth: null, observedAt: null,
+      } as const)),
     ]);
 
     const location = {

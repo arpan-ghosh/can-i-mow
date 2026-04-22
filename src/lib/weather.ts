@@ -45,20 +45,35 @@ interface ForecastPeriod {
 
 const USER_AGENT = 'CanIMow/1.0 (https://canimow.com)';
 
-async function fetchWithTimeout(url: string, timeoutMs = 6000): Promise<Response> {
+async function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response> {
   return fetch(url, {
     headers: { 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
-// Step 1: Get grid info for a lat/lng (cached indefinitely)
+// Retry wrapper: try up to 2 times with a short delay
+async function fetchWithRetry(url: string, timeoutMs = 8000): Promise<Response> {
+  try {
+    const res = await fetchWithTimeout(url, timeoutMs);
+    if (res.ok || res.status < 500) return res;
+    // Server error -- retry once after 500ms
+    await new Promise((r) => setTimeout(r, 500));
+    return fetchWithTimeout(url, timeoutMs);
+  } catch {
+    // Network/timeout error -- retry once after 500ms
+    await new Promise((r) => setTimeout(r, 500));
+    return fetchWithTimeout(url, timeoutMs);
+  }
+}
+
+// Step 1: Get grid info for a lat/lng (cached 24h)
 async function getGridInfo(lat: number, lng: number): Promise<PointsData> {
   const key = `points:${lat.toFixed(4)},${lng.toFixed(4)}`;
   const cached = getCached<PointsData>(key);
   if (cached) return cached;
 
-  const res = await fetchWithTimeout(
+  const res = await fetchWithRetry(
     `https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`
   );
   if (!res.ok) throw new Error(`Weather.gov points failed: ${res.status}`);
@@ -71,67 +86,70 @@ async function getGridInfo(lat: number, lng: number): Promise<PointsData> {
     observationStations: json.properties.observationStations,
   };
 
-  setCache(key, data, 24 * 60 * 60 * 1000); // cache 24 hours
+  setCache(key, data, 24 * 60 * 60 * 1000);
   return data;
 }
 
-// Step 2a: Get latest observation from nearest station (cached 10 min)
-async function getLatestObservation(stationsUrl: string): Promise<ObservationProps> {
-  const cached = getCached<ObservationProps>(`obs:${stationsUrl}`);
+// Resolve station ID from stations URL (cached 24h -- stations don't change)
+async function getStationId(stationsUrl: string): Promise<string | null> {
+  const key = `stationid:${stationsUrl}`;
+  const cached = getCached<string>(key);
   if (cached) return cached;
 
-  // Get stations list, then fetch latest from the first station
-  const stationsRes = await fetchWithTimeout(stationsUrl);
-  if (!stationsRes.ok) throw new Error(`Weather.gov stations failed: ${stationsRes.status}`);
+  const stationsRes = await fetchWithRetry(stationsUrl);
+  if (!stationsRes.ok) return null;
 
   const stationsJson = await stationsRes.json();
   const stationId = stationsJson.features?.[0]?.properties?.stationIdentifier;
-  if (!stationId) throw new Error('No observation stations found');
+  if (!stationId) return null;
 
-  const obsRes = await fetchWithTimeout(
+  setCache(key, stationId, 24 * 60 * 60 * 1000);
+  return stationId;
+}
+
+// Step 2a: Get latest observation (cached 10 min)
+async function getLatestObservation(stationId: string): Promise<ObservationProps> {
+  const key = `obs:${stationId}`;
+  const cached = getCached<ObservationProps>(key);
+  if (cached) return cached;
+
+  const res = await fetchWithRetry(
     `https://api.weather.gov/stations/${stationId}/observations/latest`
   );
-  if (!obsRes.ok) throw new Error(`Weather.gov observation failed: ${obsRes.status}`);
+  if (!res.ok) throw new Error(`Weather.gov observation failed: ${res.status}`);
 
-  const obsJson = await obsRes.json();
-  const props: ObservationProps = obsJson.properties;
+  const json = await res.json();
+  const props: ObservationProps = json.properties;
 
-  setCache(`obs:${stationsUrl}`, props, 10 * 60 * 1000); // cache 10 min
+  setCache(key, props, 10 * 60 * 1000);
   return props;
 }
 
 // Step 2a-2: Check recent observations for rain in last 3 hours (cached 10 min)
-async function getRecentRain(stationsUrl: string): Promise<boolean> {
+async function getRecentRain(stationId: string): Promise<boolean> {
   try {
-    const cacheKey = `recentrain:${stationsUrl}`;
+    const cacheKey = `recentrain:${stationId}`;
     const cached = getCached<boolean>(cacheKey);
     if (cached !== null) return cached;
 
-    // Get the station ID (reuse cached station list from getLatestObservation)
-    const stationsRes = await fetchWithTimeout(stationsUrl);
-    if (!stationsRes.ok) return false;
-
-    const stationsJson = await stationsRes.json();
-    const stationId = stationsJson.features?.[0]?.properties?.stationIdentifier;
-    if (!stationId) return false;
-
-    // Fetch last 3 hours of observations
     const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-    const obsRes = await fetchWithTimeout(
-      `https://api.weather.gov/stations/${stationId}/observations?start=${threeHoursAgo}&limit=10`,
-      8000
+    const res = await fetchWithRetry(
+      `https://api.weather.gov/stations/${stationId}/observations?start=${threeHoursAgo}&limit=10`
     );
-    if (!obsRes.ok) return false;
+    if (!res.ok) {
+      setCache(cacheKey, false, 10 * 60 * 1000);
+      return false;
+    }
 
-    const obsJson = await obsRes.json();
-    const features = obsJson.features || [];
+    const json = await res.json();
+    const features = json.features || [];
 
     const hadRain = features.some((f: { properties: { textDescription: string } }) => {
       const desc = f.properties?.textDescription || '';
       return isRainyCondition(desc);
     });
 
-    setCache(cacheKey, hadRain, 10 * 60 * 1000); // cache 10 min
+    setCache(cacheKey, hadRain, 10 * 60 * 1000);
     return hadRain;
   } catch {
     return false;
@@ -148,16 +166,15 @@ async function getHourlyForecast(
   const cached = getCached<ForecastPeriod[]>(key);
   if (cached) return cached;
 
-  const res = await fetchWithTimeout(
+  const res = await fetchWithRetry(
     `https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}/forecast/hourly`,
-    10000
   );
   if (!res.ok) throw new Error(`Weather.gov hourly forecast failed: ${res.status}`);
 
   const json = await res.json();
   const periods: ForecastPeriod[] = json.properties.periods || [];
 
-  setCache(key, periods, 30 * 60 * 1000); // cache 30 min
+  setCache(key, periods, 30 * 60 * 1000);
   return periods;
 }
 
@@ -190,9 +207,8 @@ async function getRawGridpointData(gridId: string, gridX: number, gridY: number)
   const cached = getCached<RawGridpointData>(key);
   if (cached) return cached;
 
-  const res = await fetchWithTimeout(
+  const res = await fetchWithRetry(
     `https://api.weather.gov/gridpoints/${gridId}/${gridX},${gridY}`,
-    10000
   );
   if (!res.ok) throw new Error(`Weather.gov raw gridpoints failed: ${res.status}`);
 
@@ -201,7 +217,7 @@ async function getRawGridpointData(gridId: string, gridX: number, gridY: number)
     soilTemperature: json.properties?.soilTemperature,
   };
 
-  setCache(key, data, 30 * 60 * 1000); // cache 30 min
+  setCache(key, data, 30 * 60 * 1000);
   return data;
 }
 
@@ -214,7 +230,6 @@ export async function getSoilTemperature(lat: number, lng: number): Promise<Soil
       return { available: false, temperatureF: null, depth: null, observedAt: null };
     }
 
-    // Get the most recent value
     const values = raw.soilTemperature.values.filter((v) => v.value != null);
     if (values.length === 0) {
       return { available: false, temperatureF: null, depth: null, observedAt: null };
@@ -223,8 +238,6 @@ export async function getSoilTemperature(lat: number, lng: number): Promise<Soil
     const latest = values[values.length - 1];
     const tempC = latest.value!;
     const tempF = celsiusToFahrenheit(tempC);
-
-    // Parse validTime for observedAt (format: "2026-04-21T18:00:00+00:00/PT1H")
     const observedAt = latest.validTime.split('/')[0];
 
     return {
@@ -247,16 +260,20 @@ export interface WeatherResult {
 export async function getWeather(lat: number, lng: number): Promise<WeatherResult> {
   const grid = await getGridInfo(lat, lng);
 
+  // Resolve station ID once (cached 24h), then reuse for observation + recent rain
+  const stationId = await getStationId(grid.observationStations);
+  if (!stationId) throw new Error('No observation stations found');
+
   // Fetch observation, hourly forecast, and recent rain in parallel
   const [observation, hourlyPeriods, recentRain] = await Promise.all([
-    getLatestObservation(grid.observationStations),
+    getLatestObservation(stationId),
     getHourlyForecast(grid.gridId, grid.gridX, grid.gridY),
-    getRecentRain(grid.observationStations),
+    getRecentRain(stationId),
   ]);
 
   // Current conditions from observation
   const tempC = observation.temperature.value;
-  const tempF = tempC != null ? celsiusToFahrenheit(tempC) : 72; // fallback
+  const tempF = tempC != null ? celsiusToFahrenheit(tempC) : 72;
 
   const windKmh = observation.windSpeed.value;
   const windMph = windKmh != null ? kmhToMph(windKmh) : 0;
@@ -268,12 +285,10 @@ export async function getWeather(lat: number, lng: number): Promise<WeatherResul
   const condition = observation.textDescription || 'Unknown';
   const isCurrentlyRaining = isRainyCondition(condition);
 
-  // Get precipitation probability and cloud cover from the first hourly period
   const currentHour = hourlyPeriods[0];
   const currentPrecipProb = currentHour?.probabilityOfPrecipitation?.value ?? 0;
 
-  // Estimate cloud cover from forecast text
-  let cloudCover = 50; // default
+  let cloudCover = 50;
   if (currentHour) {
     const fc = currentHour.shortForecast.toLowerCase();
     if (/clear|sunny/.test(fc)) cloudCover = 5;
@@ -306,7 +321,6 @@ export async function getWeather(lat: number, lng: number): Promise<WeatherResul
     ? Math.max(...next2Hours.map((p) => p.probabilityOfPrecipitation?.value ?? 0))
     : 0;
 
-  // Find next rain
   const rainHour = hourlyPeriods.find(
     (p) => (p.probabilityOfPrecipitation?.value ?? 0) > 50 || isRainyCondition(p.shortForecast)
   );
