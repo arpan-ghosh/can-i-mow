@@ -100,6 +100,44 @@ async function getLatestObservation(stationsUrl: string): Promise<ObservationPro
   return props;
 }
 
+// Step 2a-2: Check recent observations for rain in last 3 hours (cached 10 min)
+async function getRecentRain(stationsUrl: string): Promise<boolean> {
+  try {
+    const cacheKey = `recentrain:${stationsUrl}`;
+    const cached = getCached<boolean>(cacheKey);
+    if (cached !== null) return cached;
+
+    // Get the station ID (reuse cached station list from getLatestObservation)
+    const stationsRes = await fetchWithTimeout(stationsUrl);
+    if (!stationsRes.ok) return false;
+
+    const stationsJson = await stationsRes.json();
+    const stationId = stationsJson.features?.[0]?.properties?.stationIdentifier;
+    if (!stationId) return false;
+
+    // Fetch last 3 hours of observations
+    const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+    const obsRes = await fetchWithTimeout(
+      `https://api.weather.gov/stations/${stationId}/observations?start=${threeHoursAgo}&limit=10`,
+      8000
+    );
+    if (!obsRes.ok) return false;
+
+    const obsJson = await obsRes.json();
+    const features = obsJson.features || [];
+
+    const hadRain = features.some((f: { properties: { textDescription: string } }) => {
+      const desc = f.properties?.textDescription || '';
+      return isRainyCondition(desc);
+    });
+
+    setCache(cacheKey, hadRain, 10 * 60 * 1000); // cache 10 min
+    return hadRain;
+  } catch {
+    return false;
+  }
+}
+
 // Step 2b: Get hourly forecast (cached 30 min)
 async function getHourlyForecast(
   gridId: string,
@@ -209,10 +247,11 @@ export interface WeatherResult {
 export async function getWeather(lat: number, lng: number): Promise<WeatherResult> {
   const grid = await getGridInfo(lat, lng);
 
-  // Fetch observation and hourly forecast in parallel
-  const [observation, hourlyPeriods] = await Promise.all([
+  // Fetch observation, hourly forecast, and recent rain in parallel
+  const [observation, hourlyPeriods, recentRain] = await Promise.all([
     getLatestObservation(grid.observationStations),
     getHourlyForecast(grid.gridId, grid.gridX, grid.gridY),
+    getRecentRain(grid.observationStations),
   ]);
 
   // Current conditions from observation
@@ -252,6 +291,7 @@ export async function getWeather(lat: number, lng: number): Promise<WeatherResul
     precipitation: isCurrentlyRaining ? Math.max(currentPrecipProb, 90) : currentPrecipProb,
     condition,
     cloudCover,
+    recentRain: recentRain && !isCurrentlyRaining,
   };
 
   // Rain forecast from hourly periods

@@ -18,6 +18,7 @@ export interface WeatherData {
   precipitation: number;     // probability 0-100
   condition: string;         // "Clear", "Rain", etc.
   cloudCover: number;        // 0-100
+  recentRain: boolean;       // rain in last 2-3 hours
 }
 
 export interface SunData {

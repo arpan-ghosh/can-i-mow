@@ -20,6 +20,9 @@ function checkRain(weather: WeatherData): MowReason {
   if (weather.precipitation > THRESHOLDS.rain.bad) {
     return { factor: 'rain', status: 'bad', message: `${Math.round(weather.precipitation)}% chance of rain` };
   }
+  if (weather.recentRain) {
+    return { factor: 'rain', status: 'caution', message: 'It may have recently rained and the grass might be wet' };
+  }
   if (weather.precipitation > THRESHOLDS.rain.caution) {
     return { factor: 'rain', status: 'caution', message: `${Math.round(weather.precipitation)}% chance of rain` };
   }
