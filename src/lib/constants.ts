@@ -16,7 +16,7 @@ export const THRESHOLDS = {
   temp: { bad_low: 40, caution_low: 50, caution_high: 90, bad_high: 100 },
   wind: { caution: 15, bad: 25, gustBad: 35 },
   humidity: { caution: 90, bad_with_heat: 95 },
-  rain: { caution: 30, bad: 60 },
+  rain: { caution: 30, bad: 56.8 },
   daylight: { marginMinutes: 30 },
 } as const;
 
