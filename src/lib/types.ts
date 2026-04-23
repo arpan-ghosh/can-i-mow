@@ -112,6 +112,17 @@ export interface CalendarConfig {
   preferredHour: number;
 }
 
+// --- Next mow windows ---
+
+export interface MowWindow {
+  startTime: string;     // ISO datetime
+  temperature: number;   // Fahrenheit
+  windSpeed: number;     // mph
+  precipitation: number; // probability 0-100
+  condition: string;
+  isDaylight: boolean;
+}
+
 // --- Advanced data (attached to response) ---
 
 export interface AdvancedData {

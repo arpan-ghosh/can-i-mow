@@ -251,6 +251,10 @@ export async function getSoilTemperature(lat: number, lng: number): Promise<Soil
   }
 }
 
+// --- Exported for next-windows endpoint ---
+export { getGridInfo, getHourlyForecast };
+export type { ForecastPeriod };
+
 // --- Public API ---
 export interface WeatherResult {
   weather: WeatherData;

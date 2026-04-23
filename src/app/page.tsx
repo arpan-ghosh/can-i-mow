@@ -14,9 +14,10 @@ import SoilTemp from '@/components/home/SoilTemp';
 import GrassTypeSelector from '@/components/home/GrassTypeSelector';
 import LawnCareRecs from '@/components/home/LawnCareRecs';
 import CalendarScheduler from '@/components/home/CalendarScheduler';
+import NextMowWindows from '@/components/home/NextMowWindows';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { determineGrowthRate, generateRecommendations } from '@/lib/lawn-care';
-import type { YardSize, MowCheckResponse, OrdinanceInfo, GrassTypeConfig } from '@/lib/types';
+import type { YardSize, MowCheckResponse, OrdinanceInfo, GrassTypeConfig, MowWindow } from '@/lib/types';
 import { YARD_PRESETS, estimateMowMinutes, GRASS_PRESETS } from '@/lib/constants';
 
 const DEFAULT_GRASS_CONFIG: GrassTypeConfig = {
@@ -35,6 +36,8 @@ export default function Home() {
   const [asyncOrdinance, setAsyncOrdinance] = useState<OrdinanceInfo | null>(null);
   const [ordinanceLoading, setOrdinanceLoading] = useState(false);
   const [grassConfig, setGrassConfig] = useState<GrassTypeConfig>(DEFAULT_GRASS_CONFIG);
+  const [nextWindows, setNextWindows] = useState<MowWindow[]>([]);
+  const [windowsLoading, setWindowsLoading] = useState(false);
   const { getPosition } = useGeolocation();
 
   // Hydrate grass config from localStorage on mount
@@ -69,6 +72,19 @@ export default function Home() {
     }
   }, []);
 
+  // Fire-and-forget: find next mow windows when result is NO
+  const fetchNextWindows = useCallback((lat: number, lng: number) => {
+    setWindowsLoading(true);
+    setNextWindows([]);
+    fetch(`/api/next-windows?lat=${lat}&lng=${lng}&minutes=${mowMinutes}`)
+      .then((res) => res.json())
+      .then((data: { windows: MowWindow[] }) => {
+        setNextWindows(data.windows || []);
+        setWindowsLoading(false);
+      })
+      .catch(() => setWindowsLoading(false));
+  }, [mowMinutes]);
+
   const searchOrdinanceAsync = useCallback((displayName: string) => {
     setOrdinanceLoading(true);
     setAsyncOrdinance(null);
@@ -85,6 +101,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setAsyncOrdinance(null);
+    setNextWindows([]);
     try {
       const displayName = name || await resolveLocation(lat, lng);
       setLocationName(displayName);
@@ -100,6 +117,11 @@ export default function Home() {
       setResult(data);
       setLocationName(data.location.displayName);
 
+      // Async: find next windows if answer is NO
+      if (!data.canMow) {
+        fetchNextWindows(lat, lng);
+      }
+
       if (!data.ordinance) {
         searchOrdinanceAsync(data.location.displayName);
       }
@@ -109,7 +131,7 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [mowMinutes, resolveLocation, searchOrdinanceAsync]);
+  }, [mowMinutes, resolveLocation, searchOrdinanceAsync, fetchNextWindows]);
 
   const handleSubmit = useCallback(async (input: string) => {
     setLoading(true);
@@ -194,6 +216,11 @@ export default function Home() {
 
       {/* Result */}
       <HeroResult result={result} loading={loading} />
+
+      {/* Next mow windows -- only when answer is NO */}
+      {result && !result.canMow && (
+        <NextMowWindows windows={nextWindows} loading={windowsLoading} />
+      )}
 
       {/* Ordinance warning */}
       {ordinance && <OrdinanceWarning ordinance={ordinance} />}
