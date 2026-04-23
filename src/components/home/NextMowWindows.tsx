@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { format } from 'date-fns';
 import type { MowWindow } from '@/lib/types';
 
 interface NextMowWindowsProps {
@@ -82,20 +81,11 @@ export default function NextMowWindows({ windows, loading, defaultExpanded = fal
 }
 
 function WindowCard({ window: w, primary = false }: { window: MowWindow; primary?: boolean }) {
-  const date = new Date(w.startTime);
-  const isToday = new Date().toDateString() === date.toDateString();
-  const isTomorrow = new Date(Date.now() + 86400000).toDateString() === date.toDateString();
-
-  let dayLabel: string;
-  if (isToday) dayLabel = 'Today';
-  else if (isTomorrow) dayLabel = 'Tomorrow';
-  else dayLabel = format(date, 'EEEE');
-
   return (
     <div className={`flex items-center justify-between ${primary ? 'text-grass-800' : 'text-grass-700'}`}>
       <div>
         <p className={`font-semibold ${primary ? 'text-base' : 'text-sm'}`}>
-          {dayLabel} at {format(date, 'h:mm a')}
+          {w.localDay} at {w.localTime}
         </p>
         <p className="text-xs text-grass-500 mt-0.5">
           {w.condition} {'\u00B7'} {w.temperature}{'\u00B0'}F {'\u00B7'} Wind {w.windSpeed} mph

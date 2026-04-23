@@ -116,6 +116,8 @@ export interface CalendarConfig {
 
 export interface MowWindow {
   startTime: string;     // ISO datetime
+  localTime: string;     // pre-formatted local time string (e.g. "8:00 PM CDT")
+  localDay: string;      // pre-formatted day (e.g. "Today", "Tomorrow", "Friday")
   temperature: number;   // Fahrenheit
   windSpeed: number;     // mph
   precipitation: number; // probability 0-100
