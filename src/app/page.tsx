@@ -117,10 +117,8 @@ export default function Home() {
       setResult(data);
       setLocationName(data.location.displayName);
 
-      // Async: find next windows if answer is NO
-      if (!data.canMow) {
-        fetchNextWindows(lat, lng);
-      }
+      // Async: always find next windows
+      fetchNextWindows(lat, lng);
 
       if (!data.ordinance) {
         searchOrdinanceAsync(data.location.displayName);
@@ -217,9 +215,13 @@ export default function Home() {
       {/* Result */}
       <HeroResult result={result} loading={loading} />
 
-      {/* Next mow windows -- only when answer is NO */}
-      {result && !result.canMow && (
-        <NextMowWindows windows={nextWindows} loading={windowsLoading} />
+      {/* Next mow windows -- expanded when NO, collapsed section when YES */}
+      {result && (
+        <NextMowWindows
+          windows={nextWindows}
+          loading={windowsLoading}
+          defaultExpanded={!result.canMow}
+        />
       )}
 
       {/* Ordinance warning */}

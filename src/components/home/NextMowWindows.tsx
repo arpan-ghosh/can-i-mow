@@ -1,80 +1,82 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { format } from 'date-fns';
 import type { MowWindow } from '@/lib/types';
 
 interface NextMowWindowsProps {
   windows: MowWindow[];
   loading: boolean;
+  defaultExpanded?: boolean;
 }
 
-export default function NextMowWindows({ windows, loading }: NextMowWindowsProps) {
-  const [expanded, setExpanded] = useState(false);
+export default function NextMowWindows({ windows, loading, defaultExpanded = false }: NextMowWindowsProps) {
+  const [isOpen, setIsOpen] = useState(defaultExpanded);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
 
-  if (loading) {
-    return (
-      <div className="w-full max-w-md mx-auto mt-4 p-3 rounded-xl border border-grass-100 bg-grass-50/30 text-center">
-        <p className="text-xs text-grass-500 animate-pulse">Finding the next available mowing window...</p>
-      </div>
-    );
-  }
+  // Reset open state when defaultExpanded changes (new search)
+  useEffect(() => {
+    setIsOpen(defaultExpanded);
+  }, [defaultExpanded]);
 
-  if (windows.length === 0) return null;
+  useEffect(() => {
+    if (contentRef.current) {
+      setHeight(contentRef.current.scrollHeight);
+    }
+  }, [isOpen, windows, loading]);
 
-  // First window is always shown prominently. Rest are collapsible.
-  const firstWindow = windows[0];
-  const restWindows = windows.slice(1);
+  if (!loading && windows.length === 0) return null;
 
   return (
-    <div className="w-full max-w-md mx-auto mt-6">
-      {/* Primary next window */}
-      <div className="p-4 rounded-xl border-2 border-grass-300 bg-grass-50">
-        <div className="flex items-center gap-2 mb-2">
+    <div className="w-full max-w-md mx-auto mt-6 border border-grass-200 rounded-xl overflow-hidden">
+      {/* Collapsible header */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-grass-50/50 transition-colors"
+      >
+        <div className="flex items-center gap-2">
           <svg className="w-5 h-5 text-grass-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
           </svg>
-          <span className="text-sm font-semibold text-grass-700">Next Available Window</span>
+          <span className="text-sm font-semibold text-grass-700">Next Recommended Mow Times</span>
+          {loading && (
+            <span className="text-xs text-grass-400 animate-pulse">loading...</span>
+          )}
         </div>
-        <WindowCard window={firstWindow} primary />
+        <svg
+          className={`w-4 h-4 text-grass-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+
+      {/* Collapsible content */}
+      <div
+        className="transition-all duration-500 ease-in-out overflow-hidden"
+        style={{ maxHeight: isOpen ? height + 32 : 0 }}
+      >
+        <div ref={contentRef} className="px-4 pb-4 pt-2 border-t border-grass-100 space-y-2">
+          {loading ? (
+            <p className="text-xs text-grass-500 animate-pulse text-center py-2">
+              Finding the next available mowing windows...
+            </p>
+          ) : (
+            windows.map((w, i) => (
+              <div key={i} className={`p-3 rounded-xl ${i === 0 ? 'border-2 border-grass-300 bg-grass-50' : 'border border-grass-100 bg-white'}`}>
+                <WindowCard window={w} primary={i === 0} />
+              </div>
+            ))
+          )}
+        </div>
       </div>
-
-      {/* Additional windows - collapsible */}
-      {restWindows.length > 0 && (
-        <div className="mt-2">
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="w-full flex items-center justify-center gap-1.5 py-2 text-xs text-grass-500 hover:text-grass-600 transition-colors"
-          >
-            <span>{expanded ? 'Hide' : `Show ${restWindows.length} more window${restWindows.length > 1 ? 's' : ''}`}</span>
-            <svg
-              className={`w-3.5 h-3.5 transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-
-          <div
-            className="transition-all duration-300 ease-in-out overflow-hidden"
-            style={{ maxHeight: expanded ? restWindows.length * 100 : 0 }}
-          >
-            <div className="space-y-2">
-              {restWindows.map((w, i) => (
-                <div key={i} className="p-3 rounded-xl border border-grass-100 bg-white">
-                  <WindowCard window={w} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
