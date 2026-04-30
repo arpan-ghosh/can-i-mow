@@ -1,18 +1,42 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
 interface AdSlotProps {
   slotId: string;
-  width: number;
-  height: number;
+  format?: 'auto' | 'rectangle' | 'horizontal' | 'vertical';
   className?: string;
 }
 
-export default function AdSlot({ slotId, width, height, className = '' }: AdSlotProps) {
+declare global {
+  interface Window {
+    adsbygoogle: unknown[];
+  }
+}
+
+export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSlotProps) {
+  const initialized = useRef(false);
+
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      // AdSense not loaded yet
+    }
+  }, []);
+
   return (
-    <div
-      data-ad-slot={slotId}
-      className={`hidden border-2 border-dashed border-earth-200 rounded-lg items-center justify-center text-earth-300 text-xs ${className}`}
-      style={{ width, height }}
-    >
-      {/* Replace with ad provider script */}
+    <div className={className}>
+      <ins
+        className="adsbygoogle"
+        style={{ display: 'block' }}
+        data-ad-client="ca-pub-5698304121711166"
+        data-ad-slot={slotId}
+        data-ad-format={format}
+        data-full-width-responsive="true"
+      />
     </div>
   );
 }
