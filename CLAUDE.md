@@ -20,9 +20,9 @@
 ## Git Rules — CRITICAL
 
 ### Never commit these:
-- **`package-lock.json`** — gitignored because local installs go through [REDACTED] [REDACTED] (`[REDACTED].eng.[REDACTED].com`) which embeds auth tokens and corporate registry URLs into the lockfile. Vercel generates its own clean lockfile from `package.json`.
-- **`.npmrc`** — same reason, corporate registry config breaks Vercel builds
-- **Any file containing `[REDACTED].eng.[REDACTED].com`** — causes E401 on Vercel deploy
+- **`package-lock.json`** — gitignored because local installs may embed corporate registry URLs into the lockfile. Vercel generates its own clean lockfile from `package.json`.
+- **`.npmrc`** — corporate registry config breaks Vercel builds
+- **Any file containing corporate registry URLs** — causes E401 on Vercel deploy
 
 ### Commit author:
 - **Name**: Arpan Ghosh
@@ -39,14 +39,10 @@ git config user.email "arpanghosh95@gmail.com"
 ```
 origin  git@github.com-personal:arpan-ghosh/can-i-mow.git
 ```
-The `github.com-personal` host alias is defined in `~/.ssh/config` and uses `~/.ssh/id_ed25519_personal` (the `arpan-ghosh` GitHub account). The default `github.com` SSH key authenticates as `aghosh_tenb` ([REDACTED] work account) which does NOT have access to this repo.
+The `github.com-personal` host alias is defined in `~/.ssh/config` and uses `~/.ssh/id_ed25519_personal` (the `arpan-ghosh` GitHub account). The default `github.com` SSH key does NOT have access to this repo.
 
-## npm Installs (VPN/Corporate Network)
-The [REDACTED] VPN blocks `registry.npmjs.org`. When installing packages locally, use:
-```bash
-npm install --registry=https://[REDACTED].eng.[REDACTED].com/[REDACTED]/api/npm/[REDACTED]-cloud-node/ <package>
-```
-Do NOT create a project-level `.npmrc` — it will break Vercel.
+## npm Installs (Corporate Network)
+If on a restricted network that blocks `registry.npmjs.org`, install packages from a personal/hotspot connection or specify an alternate registry. Do NOT create a project-level `.npmrc` — it will break Vercel.
 
 ## Project Structure
 ```
