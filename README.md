@@ -1,4 +1,4 @@
-# Can I Mow? 🌿
+# Can I Mow? 
 
 **Real-time lawn mowing conditions at a glance.**
 
