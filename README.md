@@ -2,7 +2,7 @@
 
 **Real-time lawn mowing conditions at a glance.**
 
-[canimow.com](https://www.canimow.com) ·[mylawnforecast.com](https://www.mylawnforecast.com) · [canicutthegrass.com](https://www.canicutthegrass.com) · iOS App *(pending App Store approval)*
+[canimow.com](https://www.canimow.com) · [mylawnforecast.com](https://www.mylawnforecast.com) · [canicutthegrass.com](https://www.canicutthegrass.com) · iOS App *(pending App Store approval)*
 
 ---
 
