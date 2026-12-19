@@ -16,7 +16,11 @@ package-lock.json
 
 # next.js
 /.next/
+/.open-next/
 /out/
+
+# cloudflare
+/.wrangler/
 
 # production
 /build
