@@ -49,11 +49,11 @@ If on a restricted network that blocks `registry.npmjs.org`, install packages fr
 src/
 ├── app/
 │   ├── layout.tsx              # Root layout, fonts, SEO metadata, cookie consent, analytics
-│   ├── page.tsx                # Home: all state management, client-side lawn care computation
+│   ├── (site)/                 # Current site: page.tsx (home), layout.tsx (font + footer)
+│   │   └── (pages)/            # about, blog, privacy, terms (layout.tsx adds the header bar)
+│   ├── old/page.tsx            # Original home page, noindex (uses components/home + components/layout)
 │   ├── globals.css             # Tailwind theme: grass-*, earth-*, sky-*, amber-*, red-*
 │   ├── sitemap.ts              # Dynamic sitemap
-│   ├── privacy/page.tsx        # Privacy policy
-│   ├── terms/page.tsx          # Terms with legal disclaimers
 │   ├── api/
 │   │   ├── geocode/route.ts    # Zippopotam.us (zips) + Nominatim (addresses) + Census fallback
 │   │   ├── autocomplete/route.ts # Debounced suggestions as user types
@@ -61,6 +61,7 @@ src/
 │   │   └── ordinance-search/route.ts # Async DuckDuckGo scrape for unknown jurisdictions
 │   └── proxy.ts                # canicutthegrass.com → canimow.com redirect
 ├── components/
+│   ├── v2/                     # Current home page; MowApp.tsx holds all state
 │   ├── layout/                 # Header, Footer, AdSlot
 │   ├── home/
 │   │   ├── HeroResult.tsx      # Big YES/NO/MAYBE circle
