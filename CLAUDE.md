@@ -20,9 +20,7 @@
 ## Git Rules — CRITICAL
 
 ### Never commit these:
-- **`package-lock.json`** — gitignored because local installs may embed corporate registry URLs into the lockfile. Vercel generates its own clean lockfile from `package.json`.
-- **`.npmrc`** — corporate registry config breaks Vercel builds
-- **Any file containing corporate registry URLs** — causes E401 on Vercel deploy
+- **`package-lock.json`** and **`.npmrc`**: both are gitignored. Vercel generates its own lockfile from `package.json`.
 
 ### Commit author:
 - **Name**: Arpan Ghosh
@@ -40,9 +38,6 @@ git config user.email "arpanghosh95@gmail.com"
 origin  git@github.com-personal:arpan-ghosh/can-i-mow.git
 ```
 The `github.com-personal` host alias is defined in `~/.ssh/config` and uses `~/.ssh/id_ed25519_personal` (the `arpan-ghosh` GitHub account). The default `github.com` SSH key does NOT have access to this repo.
-
-## npm Installs (Corporate Network)
-If on a restricted network that blocks `registry.npmjs.org`, install packages from a personal/hotspot connection or specify an alternate registry. Do NOT create a project-level `.npmrc` — it will break Vercel.
 
 ## Project Structure
 ```

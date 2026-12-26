@@ -1,4 +1,0 @@
-- [CanIMow Project](project_canimow.md) — Personal side project, Next.js on Vercel, lawn mowing weather checker
-- [No Co-Author](feedback_no_coauthor.md) — Never add Co-Authored-By to commits, user wants sole authorship
-- [No Lockfile](feedback_no_lockfile.md) — Never commit package-lock.json or .npmrc, breaks Vercel deploys
-- [GitHub SSH Setup](reference_canimow_github.md) — Uses github.com-personal SSH alias for arpan-ghosh account
